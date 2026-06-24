@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>信用卡到期续卡交互原型</title>
+  <style>
+    :root{--bg:#f4f4f6;--card:#fff;--text:#17181a;--muted:#8a8d92;--line:#ededf0;--green:#07c160;--blue:#3b68a0;--warn:#e96b3d}
+    *{box-sizing:border-box}
+    body{margin:0;background:#dde0e5;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif}
+    button{font:inherit}
+    .stage{min-height:100vh;display:flex;align-items:center;justify-content:center;gap:26px;padding:24px}
+    .phone{position:relative;width:390px;height:844px;overflow:hidden;background:var(--bg);border:9px solid #18191b;border-radius:46px;box-shadow:0 24px 60px rgba(0,0,0,.2)}
+    .screen{position:absolute;inset:0;display:none;background:var(--bg)}
+    .screen.active{display:flex;flex-direction:column}
+    .status{height:48px;padding:13px 22px 0;display:flex;justify-content:space-between;font-size:14px;font-weight:600;background:#f7f7f8}
+    .island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:122px;height:29px;border-radius:18px;background:#050505}
+    .nav{height:52px;display:grid;grid-template-columns:60px 1fr 80px;align-items:center;padding:0 12px;background:#f7f7f8;border-bottom:1px solid #eee}
+    .nav h1{font-size:17px;text-align:center;margin:0}
+    .back{font-size:30px;line-height:1;border:0;background:none;text-align:left;cursor:pointer}
+    .icons{text-align:right;font-size:22px;letter-spacing:8px}
+    .feed{padding:14px 16px 76px;overflow:auto}
+    .notice{background:var(--card);border-radius:8px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.02);cursor:pointer}
+    .source{display:flex;align-items:center;gap:10px;padding:17px 18px;border-bottom:1px solid var(--line);font-weight:600}
+    .logo{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#e8f2fb;color:var(--blue);font-size:14px;font-weight:800}
+    .notice-main{padding:22px 18px 14px}
+    .notice-title{font-size:18px;font-weight:600;margin-bottom:5px}
+    .notice-copy{font-size:15px;line-height:1.45;color:#777b80}
+    .bank-row{display:flex;gap:22px;padding:14px 0;color:#555}
+    .bank-row span:first-child{color:#aaa}
+    .action{border-top:1px solid var(--line);padding:16px 18px;display:flex;justify-content:space-between;font-size:15px}
+    .chev{color:#bbb;font-size:22px}
+    .bottom-nav{position:absolute;bottom:0;left:0;right:0;height:66px;display:flex;align-items:center;justify-content:space-around;background:#fbfbfc;border-top:1px solid #e9e9eb;font-size:14px}
+    .page-body{padding:18px 20px 80px;overflow:auto;background:#fff}
+    .repay-tools{height:40px;display:flex;justify-content:flex-end;align-items:center;font-size:21px;letter-spacing:9px}
+    .repay-tabs{display:flex;justify-content:center;gap:38px;margin:24px 0 24px;font-size:30px}
+    .repay-tab{position:relative;color:#555}
+    .repay-tab.active{font-weight:700;color:#17181a}
+    .repay-tab.active:after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:4px;background:#10c477}
+    .hero{padding:0}
+    .hero p{font-size:13px;color:var(--muted);margin:0 0 8px;text-align:center}
+    .ccard{position:relative;color:white;padding:20px;border-radius:18px;min-height:224px;background:linear-gradient(135deg,#d92733,#ef5264);box-shadow:none;transition:.3s}
+    .ccard.highlight{animation:pulse 1.25s ease 2}
+    @keyframes pulse{50%{transform:scale(1.018);box-shadow:0 0 0 6px rgba(7,193,96,.2)}}
+    .bank-name{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:17px}
+    .amount{font-size:34px;font-weight:700;margin-top:8px}
+    .repay-date{margin-top:7px;color:rgba(255,255,255,.75);font-size:14px}
+    .tag{position:absolute;right:18px;top:18px;padding:5px 10px;background:rgba(255,255,255,.2);color:#fff;border-radius:15px;font-size:12px}
+    .card-actions{position:absolute;right:19px;top:91px;display:flex;flex-direction:column;gap:16px}
+    .card-actions button{width:74px;height:43px;border-radius:7px;border:1px solid rgba(255,255,255,.5);background:transparent;color:white;font-weight:600}
+    .card-actions button:first-child{background:white;color:#e83d4d;border-color:white}
+    .installment{position:absolute;left:20px;right:108px;bottom:20px;border-top:1px solid rgba(255,255,255,.3);padding-top:10px;display:flex;justify-content:space-between;color:rgba(255,255,255,.75);font-size:13px}
+    .installment strong{display:block;color:white;margin-top:3px}
+    .add-card{width:max-content;margin:32px auto;padding:12px 20px;border-radius:28px;background:#f5f5f5;color:#666}
+    .home-nav{position:absolute;left:0;right:0;bottom:0;height:68px;background:white;display:flex;justify-content:space-around;align-items:center;border-top:1px solid #f3f3f3;font-size:14px}
+    .home-nav span{text-align:center}
+    .home-nav b{display:block;font-size:21px;margin-bottom:2px}
+    .toast{position:absolute;left:50%;top:118px;transform:translateX(-50%);max-width:310px;padding:10px 16px;border-radius:8px;background:rgba(28,29,31,.88);color:white;font-size:14px;text-align:center;z-index:8;opacity:0;pointer-events:none;transition:.25s}
+    .toast.show{opacity:1}
+    .overlay{position:absolute;inset:0;background:rgba(0,0,0,.46);z-index:10;display:none;align-items:flex-end}
+    .overlay.show{display:flex}
+    .sheet{width:100%;max-height:86%;overflow:auto;background:white;border-radius:22px 22px 0 0;padding:10px 22px 28px;animation:rise .25s ease}
+    @keyframes rise{from{transform:translateY(100%)}}
+    .handle{width:42px;height:5px;background:#ddd;border-radius:4px;margin:0 auto 18px}
+    .sheet h2{font-size:22px;margin:0 0 8px}
+    .sheet .sub{color:var(--muted);font-size:14px;line-height:1.45;margin-bottom:20px}
+    .info{background:#f7f8fa;border-radius:12px;padding:5px 15px;margin-bottom:20px}
+    .info div{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #e8e9ec;font-size:14px}
+    .info div:last-child{border:0}
+    .info span:first-child{color:var(--muted)}
+    .primary,.secondary{width:100%;height:48px;border-radius:9px;border:0;cursor:pointer}
+    .primary{background:var(--green);color:white;font-weight:600}
+    .secondary{margin-top:10px;background:#f2f3f5;color:#444}
+    .loading{text-align:center;padding:25px}
+    .spinner{width:28px;height:28px;border:3px solid #ddd;border-top-color:var(--green);border-radius:50%;margin:0 auto 12px;animation:spin .8s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .result{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:34px;text-align:center;background:white}
+    .check{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;background:var(--green);color:white;font-size:36px;margin-bottom:20px}
+    .result h2{margin:0 0 8px}
+    .result p{color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 30px}
+    .panel{width:270px;background:white;border-radius:16px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+    .panel h3{margin:0 0 5px;font-size:17px}
+    .panel p{margin:0 0 14px;font-size:13px;color:#777;line-height:1.45}
+    .scenario{width:100%;padding:10px 12px;margin-top:8px;border:1px solid #ddd;border-radius:8px;background:white;text-align:left;cursor:pointer}
+    .scenario.active{border-color:var(--green);color:#078c49;background:#f0fff7}
+    .hint{font-size:12px;color:#999;margin-top:14px}
+    .renew-head{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;margin:4px 0 28px}
+    .renew-head h2{text-align:center;margin:0;font-size:24px}
+    .renew-close,.renew-back{border:0;background:none;font-size:32px;color:#666;cursor:pointer}
+    .renew-card{overflow:hidden;border-radius:16px;background:linear-gradient(135deg,#d92733,#ef5264);color:white;margin-bottom:22px}
+    .renew-card-top{padding:25px 22px 28px}
+    .renew-bank{font-size:16px}
+    .renew-warning{font-size:24px;font-weight:700;line-height:1.45;margin-top:26px}
+    .renew-benefit-title{background:linear-gradient(#fff0f1,#fff);color:#17181a;font-size:23px;font-weight:700;padding:30px 12px 10px}
+    .renew-caption{color:#aaa;font-size:14px;margin-top:8px}
+    .benefits{display:flex;justify-content:space-between;text-align:center;padding:8px 4px 28px;border-bottom:1px solid #eee}
+    .benefit{width:32%}
+    .benefit-icon{width:54px;height:54px;border-radius:50%;background:#f5f5f5;display:grid;place-items:center;margin:0 auto 10px;font-size:27px}
+    .benefit strong{display:block;font-size:16px}
+    .benefit small{display:block;color:#aaa;margin-top:5px}
+    .exclusive{margin:20px 0;background:#f5f5f5;border-radius:7px;padding:14px;font-size:14px}
+    .exclusive b{background:#09bf70;color:white;border-radius:3px;padding:5px 8px;margin-right:8px}
+    .renew-note{text-align:center;color:#aaa;font-size:13px;margin-top:9px}
+    @media(max-width:760px){.stage{padding:0}.phone{border:0;border-radius:0;width:100vw;height:100vh}.panel{display:none}}
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <section class="phone" aria-label="移动端交互原型">
+      <div class="island"></div>
+      <div id="message" class="screen active">
+        <div class="status"><span>10:51</span><span>● ● ◉</span></div>
+        <header class="nav"><button class="back">‹</button><h1>微信支付</h1><div class="icons">⌕⚙</div></header>
+        <div class="feed">
+          <article class="notice" id="notice">
+            <div class="source"><span class="logo">卡</span><span>信用卡还款</span></div>
+            <div class="notice-main">
+              <div class="notice-title">银行卡状态异常通知</div>
+              <div class="notice-copy">您的信用卡将在一个月内到期，轻触消息可操作续卡</div>
+              <div class="bank-row"><span>银行卡</span><strong>中信银行（9985）</strong></div>
+            </div>
+            <div class="action"><span>前往续卡</span><span class="chev">›</span></div>
+          </article>
+        </div>
+        <nav class="bottom-nav"><span>◉</span><span>我的账单</span><span>支付服务</span><span>摇优惠</span></nav>
+      </div>
+
+      <div id="repayment" class="screen">
+        <div class="status"><span>12:58</span><span>▮▮▮ ◉ ▰</span></div>
+        <div class="page-body">
+          <div class="repay-tools">•••　◎</div>
+          <div class="repay-tabs"><span class="repay-tab active">还款</span><span class="repay-tab">借款</span></div>
+          <div class="hero"><p id="locating">已为你定位即将到期的信用卡</p></div>
+          <section class="ccard" id="targetCard">
+            <div class="bank-name"><span>◉ 中信银行信用卡(9985)</span></div>
+            <div class="tag" id="expiryTag">卡片即将到期</div>
+            <div class="amount">¥ 7628.16 ›</div>
+            <div class="repay-date">3月16日还款日　▣ 消费卡</div>
+            <div class="card-actions"><button>还款</button><button>分期还</button></div>
+            <div class="installment">
+              <span>账单可分期<strong>¥7037.26</strong></span>
+              <span>推荐12期首期还<strong>¥592.46</strong></span>
+            </div>
+          </section>
+          <div class="add-card">添加卡片　|　免费办卡</div>
+        </div>
+        <nav class="home-nav"><span><b>⌂</b>首页</span><span><b>▱</b>优惠</span><span><b>♙</b>我的</span></nav>
+      </div>
+
+      <div id="result" class="screen">
+        <div class="result">
+          <div class="check">✓</div>
+          <h2>续卡申请已提交</h2>
+          <p>银行将进一步确认续卡信息及新卡邮寄安排，请留意银行通知。</p>
+          <button class="primary" onclick="returnAfterRenewal()">返回信用卡还款</button>
+        </div>
+      </div>
+
+      <div class="toast" id="toast"></div>
+      <div class="overlay" id="overlay">
+        <div class="sheet" id="sheet"></div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <h3>原型场景</h3>
+      <p>选择状态后，点击手机中的到期通知，验证对应链路。</p>
+      <button class="scenario active" data-scene="success">正常续卡</button>
+      <button class="scenario" data-scene="missing">卡片已解绑</button>
+      <button class="scenario" data-scene="updated">状态已更新</button>
+      <button class="scenario" data-scene="loadfail">续卡页加载失败</button>
+      <div class="hint">建议先体验“正常续卡”，再切换异常场景。</div>
+    </aside>
+  </main>
+
+  <script>
+    let scene='success';
+    const $=s=>document.querySelector(s);
+    const screens=[...document.querySelectorAll('.screen')];
+    function go(id){screens.forEach(x=>x.classList.toggle('active',x.id===id));hideSheet()}
+    function showToast(text,ms=2400){const t=$('#toast');t.textContent=text;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),ms)}
+    function hideSheet(){$('#overlay').classList.remove('show')}
+    function showSheet(html,handle=true){$('#sheet').innerHTML=(handle?'<div class="handle"></div>':'')+html;$('#overlay').classList.add('show')}
+    function renewalSheet(){
+      showSheet(`<div class="renew-head"><button class="renew-back" onclick="hideSheet()">‹</button><h2>卡片续期</h2><button class="renew-close" onclick="hideSheet()">×</button></div>
+        <section class="renew-card">
+          <div class="renew-card-top">
+            <div class="renew-bank">◉ 中信银行信用卡(9985)</div>
+            <div class="renew-warning">卡片将于3个月后到期，未续期将交易受限</div>
+          </div>
+          <div class="renew-benefit-title">免费续卡，保留以下卡片权益<div class="renew-caption">卡片激活后，原实体卡将即刻失效 ⓘ</div></div>
+        </section>
+        <div class="benefits">
+          <div class="benefit"><div class="benefit-icon">▣</div><strong>不换卡号</strong><small>无需重新绑定</small></div>
+          <div class="benefit"><div class="benefit-icon">¥</div><strong>额度不变</strong><small>延续信用额度</small></div>
+          <div class="benefit"><div class="benefit-icon">◎</div><strong>权益迁移</strong><small>保留积分权益</small></div>
+        </div>
+        <div class="exclusive"><b>专享</b>激活享支付立减金，并升级为真实卡面　›</div>
+        <button class="primary" onclick="submitRenewal()">免费续卡</button>
+        <div class="renew-note">线上极速办理，实体卡免费邮寄</div>`,false)
+    }
+    function submitRenewal(){
+      showSheet('<div class="loading"><div class="spinner"></div><strong>正在提交续卡申请…</strong></div>');
+      setTimeout(()=>go('result'),850)
+    }
+    function returnAfterRenewal(){
+      $('#expiryTag').style.display='none';
+      $('#locating').textContent='该信用卡已完成续卡';
+      go('repayment')
+    }
+    function loadFailure(){
+      showSheet(`<h2>暂时无法加载</h2><div class="sub">续卡服务开小差了，请稍后重新尝试。</div>
+        <button class="primary" onclick="scene='success';renewalSheet()">重新加载</button>
+        <button class="secondary" onclick="hideSheet()">稍后再试</button>`)
+    }
+    function enterFlow(){
+      go('repayment');
+      const card=$('#targetCard');
+      $('#expiryTag').style.display='block';
+      card.style.display=scene==='missing'?'none':'block';
+      $('#locating').textContent=scene==='missing'?'未找到通知对应的信用卡':'已为你定位即将到期的信用卡';
+      setTimeout(()=>{
+        card.classList.remove('highlight');void card.offsetWidth;card.classList.add('highlight');
+        if(scene==='success') renewalSheet();
+        if(scene==='missing') showToast('暂未找到该信用卡，请确认是否已解绑');
+        if(scene==='updated') showToast('该信用卡状态已更新，无需再次续卡');
+        if(scene==='loadfail') loadFailure();
+      },550)
+    }
+    $('#notice').addEventListener('click',enterFlow);
+    $('#overlay').addEventListener('click',e=>{if(e.target.id==='overlay')hideSheet()});
+    document.querySelectorAll('.scenario').forEach(btn=>btn.addEventListener('click',()=>{
+      scene=btn.dataset.scene;
+      document.querySelectorAll('.scenario').forEach(x=>x.classList.toggle('active',x===btn));
+      go('message');
+      $('#targetCard').style.display='block';
+      $('#expiryTag').style.display='block';
+    }));
+  </script>
+</body>
+</html>
